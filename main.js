@@ -1,4 +1,4 @@
-// main.js - V9.96 Live Pulse Edition
+// main.js - V10.00 Live Pulse Edition
 let scoreModalTimeout = null;
 let hideScoreModalTimeout = null;
 let graphCountdownInterval = null;
@@ -56,7 +56,8 @@ function triggerSuccessFlash() {
     }
 }
 
-const GAS_URL = "https://script.google.com/macros/s/AKfycbwUNoKWNmos1-kmkBoL1WDhSuJv80JDe0hINOpDM9KkEgLug6WK8vUpsk_pottrTj7dOA/exec"; 
+const GAS_URL = "https://script.google.com/macros/s/AKfycbwUNoKWNmos1-kmkBoL1WDhSuJv80JDe0hINOpDM9KkEgLug6WK8vUpsk_pottrTj7dOA/exec";
+const API_SECRET_KEY = "7942"; // [V10.00 보안] Code.gs의 API_SECRET_KEY와 동일하게 맞출 것 
 const players = ["경배", "원석", "정석", "진웅", "창한", "경석"];
 let gameLogs = [];
 let currentViewDate = new Date();
@@ -73,6 +74,60 @@ let lastDrawnPlayers = [];
 let currentStartOrder = []; 
 let currentDrawMode = 'random'; // [V9.95 신규] 초구 추첨 모드 ('random' | 'loserFirst' | 'aiBalance')
 let lastAppliedDrawModeLabel = ''; // [V9.95 신규] 마지막 추첨에 실제 적용된 모드 안내 라벨
+
+// [V10.00 신규] 게임 방식(3구/4구) 정규화 및 필터 헬퍼 독립 함수
+// 2026년 3월~11월 기존 집계 데이터는 모두 '4구'로 자동 분류, 2026년 12월부터는 저장된 게임 방식(3구/4구)으로 구분
+function normalizeGameType(game) {
+    if (!game) return "4구";
+    const dStr = game.dateStr || (game.date ? formatDate(game.date) : "");
+    if (dStr && dStr.slice(0, 7) <= "2026-11") return "4구";
+    const raw = (game.gameType || "").toString().trim();
+    if (raw === "3구" || raw === "3ball" || raw === "3") return "3구";
+    return "4구";
+}
+
+function getSelectedGameType() {
+    const checked = document.querySelector('input[name="gameType"]:checked');
+    return checked ? checked.value : "4구";
+}
+
+function setSelectedGameType(type) {
+    const targetVal = (type === "3구") ? "3구" : "4구";
+    const radio = document.querySelector(`input[name="gameType"][value="${targetVal}"]`);
+    if (radio) radio.checked = true;
+}
+
+function onGameTypeInputChange() {
+    triggerHaptic(10);
+}
+
+function getFilterGameType() {
+    return document.getElementById('statsFilterGameType')?.value || "all";
+}
+
+function getFilterGameTypeLabel(val) {
+    const v = (val !== undefined && val !== null) ? val : getFilterGameType();
+    return v === "all" ? "전체" : v;
+}
+
+function matchesGameTypeFilter(game, filterVal) {
+    const target = (filterVal !== undefined && filterVal !== null) ? filterVal : getFilterGameType();
+    if (target === "all") return true;
+    return normalizeGameType(game) === target;
+}
+
+function getGameTypeBadgeHTML(gameType) {
+    const gt = (gameType === "3구") ? "3구" : "4구";
+    const cls = gt === "3구" ? "badge-3ball" : "badge-4ball";
+    return `<span class="game-type-badge ${cls}">${gt}</span>`;
+}
+
+function onGameTypeFilterChange() {
+    const topVal = getFilterGameType();
+    const rivalSel = document.getElementById('rivalGameType');
+    if (rivalSel) rivalSel.value = topVal;
+    onFilterChange();
+}
 
 const playerThemes = {
     "경배": { emoji: "👑", color: "#1A237E" },
@@ -255,6 +310,7 @@ function showDashInfo(type) {
         const filterVal = filterEl ? filterEl.value : "all";
         const monthEl = document.getElementById('statsFilterMonth');
         const monthVal = monthEl ? monthEl.value : "";
+        const gameTypeVal = getFilterGameType();
         
         let filteredGames = gameLogs;
         if (monthVal) filteredGames = filteredGames.filter(g => g.dateStr.startsWith(monthVal));
@@ -262,6 +318,7 @@ function showDashInfo(type) {
             const count = parseInt(filterVal);
             filteredGames = filteredGames.filter(g => g.ranks.filter(n => n.trim() !== "").length === count);
         }
+        filteredGames = filteredGames.filter(g => matchesGameTypeFilter(g, gameTypeVal));
 
         let startOrderStats = {};
         players.forEach(p => startOrderStats[p] = { count: 0, played: 0 });
@@ -321,6 +378,7 @@ function showDashInfo(type) {
         const filterVal = filterEl ? filterEl.value : "all";
         const monthEl = document.getElementById('statsFilterMonth');
         const monthVal = monthEl ? monthEl.value : "";
+        const gameTypeVal = getFilterGameType();
         
         let filteredGames = gameLogs;
         if (monthVal) filteredGames = filteredGames.filter(g => g.dateStr.startsWith(monthVal));
@@ -328,6 +386,7 @@ function showDashInfo(type) {
             const count = parseInt(filterVal);
             filteredGames = filteredGames.filter(g => g.ranks.filter(n => n.trim() !== "").length === count);
         }
+        filteredGames = filteredGames.filter(g => matchesGameTypeFilter(g, gameTypeVal));
 
         let sortedGamesAsc = [...filteredGames].sort((a, b) => {
             const dateA = new Date(a.dateStr); const dateB = new Date(b.dateStr);
@@ -521,10 +580,11 @@ function showLastGameResult() {
     const gamesOnLatestDate = gameLogs.filter(g => g.dateStr === latestDate);
     const lastGame = gamesOnLatestDate[gamesOnLatestDate.length - 1];
     const actualRanks = lastGame.ranks.filter(n => n && n.trim() !== "");
+    const lastGameType = normalizeGameType(lastGame);
     
     let html = `<div style="font-size:40px; margin-bottom:10px; display:block; text-align:center;">🏆</div>
                 <div style="font-size:18px; font-weight:900; color:var(--text-color); margin-bottom:5px; display:block; text-align:center;">LAST GAME RECORD</div>
-                <div style="font-size:15px; font-weight:800; color:var(--sub-text); margin-bottom: 20px; display:block; text-align:center;">[ ${lastGame.dateStr} ]</div>
+                <div style="font-size:15px; font-weight:800; color:var(--sub-text); margin-bottom: 20px; display:block; text-align:center;">[ ${lastGame.dateStr} · ${getGameTypeBadgeHTML(lastGameType)} ]</div>
                 <div style="display:block; font-weight:900;">`;
     
     actualRanks.forEach((name, i) => {
@@ -760,7 +820,8 @@ function pickRandomOrder() {
     const p1Color = getPlayerColor(firstPlayer);
     const alertBadgesHtml = generateOrderAlertBadgesHTML(bestOrder);
     
-    const finalHtml = `<div style="font-size: 11.5px; font-weight: 900; color: var(--sub-text); margin-bottom: 10px; background: rgba(128, 128, 128, 0.12); padding: 5px 10px; border-radius: 8px; display: inline-block;">${lastAppliedDrawModeLabel}</div>
+    const selectedGameTypeForDraw = getSelectedGameType();
+    const finalHtml = `<div style="font-size: 11.5px; font-weight: 900; color: var(--sub-text); margin-bottom: 10px; background: rgba(128, 128, 128, 0.12); padding: 5px 10px; border-radius: 8px; display: inline-block;">${getGameTypeBadgeHTML(selectedGameTypeForDraw)} ${lastAppliedDrawModeLabel}</div>
                        <div style="background: rgba(128, 128, 128, 0.1); border-radius: 15px; padding: 15px; margin-bottom: 15px; border: 2.5px dashed ${p1Color}; display:block;">
                            <div style="font-size: 14px; color: ${p1Color}; margin-bottom:5px;">🎯 이 게임의 초구는 바로 너!</div>
                            <div style="font-size: 26px; color: ${p1Color}; font-weight: 900;">1번 : ${firstPlayer}</div>
@@ -909,9 +970,13 @@ function formatDate(dateInput) {
 async function fetchData() {
     showLoading(true, "Cloud 동기화 중");
     try {
-        const response = await fetch(`${GAS_URL}?t=${new Date().getTime()}`);
+        const response = await fetch(`${GAS_URL}?key=${encodeURIComponent(API_SECRET_KEY)}&t=${new Date().getTime()}`);
         const rawData = await response.json();
-        gameLogs = rawData.map(g => ({ ...g, dateStr: formatDate(g.date) }));
+        if (!Array.isArray(rawData)) { console.error("API 인증 오류:", rawData); return; }
+        gameLogs = rawData.map(g => {
+            const dStr = formatDate(g.date);
+            return { ...g, dateStr: dStr, gameType: normalizeGameType({ ...g, dateStr: dStr }) };
+        });
         renderAll(); 
     } catch (e) { console.error("Fetch error", e); } finally { 
         showLoading(false); 
@@ -1029,7 +1094,8 @@ async function saveGame() {
     playSystemSound('success');
 
     showLoading(true, "저장 중");
-    const payload = { action: "SAVE", date: selectedDateStr, ranks: [ranks[0]||"", ranks[1]||"", ranks[2]||"", ranks[3]||"", ranks[4]||""], round: editRound, startOrder: currentStartOrder.length > 0 ? currentStartOrder : null };
+    const selectedGameType = getSelectedGameType();
+    const payload = { apiKey: API_SECRET_KEY, action: "SAVE", date: selectedDateStr, ranks: [ranks[0]||"", ranks[1]||"", ranks[2]||"", ranks[3]||"", ranks[4]||""], round: editRound, startOrder: currentStartOrder.length > 0 ? currentStartOrder : null, gameType: selectedGameType };
     if(editMode) payload.action = "UPDATE";
    try { 
         await fetch(GAS_URL, { method: 'POST', body: JSON.stringify(payload) }); 
@@ -1112,7 +1178,7 @@ function renderLiveTimeline(filteredGames) {
         
         html += `<div style="display: flex; flex-direction: column; background: rgba(255,255,255,0.5); padding: 10px 12px; border-radius: 10px; font-size: 13px; border-left: 4px solid ${color};">
                     <div style="font-weight: 800; color: #555; text-align: left; margin-bottom: 6px;">
-                        ${g.dateStr.slice(5)} <span style="color:var(--rank1); margin-left:4px;">${gameNumber}G</span> <span style="color:${color}; margin-left:4px;">[${tag}]</span>
+                        ${getGameTypeBadgeHTML(normalizeGameType(g))}${g.dateStr.slice(5)} <span style="color:var(--rank1); margin-left:4px;">${gameNumber}G</span> <span style="color:${color}; margin-left:4px;">[${tag}]</span>
                     </div>
                     <div style="font-weight: 900; color:var(--text-color); text-align: right;">
                         ${winner}🥇${winnerOrderText} <span style="font-size:11px; color:${vsTextColor}; font-weight:800; margin:0 5px;">vs</span> ${loser}💀${loserOrderText}
@@ -1128,9 +1194,11 @@ function renderDashboard() {
     const dCard = document.getElementById('dashboardCard'); if (!dCard) return;
     const filterVal = document.getElementById('statsFilterCount')?.value || "all";
     const monthVal = document.getElementById('statsFilterMonth')?.value || "";
+    const gameTypeVal = getFilterGameType();
     let countText = filterVal === "all" ? "전체" : filterVal + "인";
-    let monthText = monthVal || "전체 기간";
-    const monthLabel = document.getElementById('dashMonthLabel'); if (monthLabel) monthLabel.innerText = `(${monthText}, ${countText})`;
+    let monthText = monthVal || "전체";
+    let gameTypeText = getFilterGameTypeLabel(gameTypeVal);
+    const monthLabel = document.getElementById('dashMonthLabel'); if (monthLabel) monthLabel.innerText = `(${monthText}, ${countText}, ${gameTypeText})`;
 
     let filtered = gameLogs;
     if (monthVal) filtered = filtered.filter(g => g.dateStr.startsWith(monthVal));
@@ -1138,6 +1206,7 @@ function renderDashboard() {
         const count = parseInt(filterVal);
         filtered = filtered.filter(g => g.ranks.filter(n => n.trim() !== "").length === count);
     }
+    filtered = filtered.filter(g => matchesGameTypeFilter(g, gameTypeVal));
     dCard.style.display = 'block';
     
     const luckyEl = document.getElementById('dashLuckyGuy');
@@ -1237,18 +1306,21 @@ function renderDashboard() {
     document.getElementById('dashLastTurn').innerText = bestLast !== "-" ? `${bestLast} (${maxLast}회)` : "-";
 }
 
-function onFilterChange() { renderDashboard(); renderStats(); renderScoreRank(); renderDefenseStats(); closeMemberHistory(); analyzeOrderStats(); renderStreakRecords(); analyzeStaminaStats(); analyzeRivalMatchup(); }
+function onFilterChange() { renderDashboard(); renderStats(); renderScoreRank(); renderDefenseStats(); closeMemberHistory(); renderLastPlaceRecord(); analyzeStrategy(); analyzeOrderStats(); renderStreakRecords(); analyzeStaminaStats(); analyzeRivalMatchup(); }
 function toggleAllMode() { isPercentMode = !isPercentMode; renderStats(); }
 
 function renderScoreRank() {
     const filterVal = document.getElementById('statsFilterCount')?.value || "all";
     const monthVal = document.getElementById('statsFilterMonth')?.value || "";
+    const gameTypeVal = getFilterGameType();
+    const gameTypeText = getFilterGameTypeLabel(gameTypeVal);
     const labelEl = document.getElementById('scoreRankFilterLabel');
-    if (labelEl) labelEl.innerText = `(${monthVal || "전체"}, ${filterVal === "all" ? "전체" : filterVal + "인"})`;
+    if (labelEl) labelEl.innerText = `(${monthVal || "전체"}, ${filterVal === "all" ? "전체" : filterVal + "인"}, ${gameTypeText})`;
 
     let stats = {}; players.forEach(p => stats[p] = { played: 0, score: 0, wins: 0 });
     gameLogs.forEach(g => {
         if (monthVal && !g.dateStr.startsWith(monthVal)) return;
+        if (!matchesGameTypeFilter(g, gameTypeVal)) return;
         const actual = g.ranks.filter(n => n.trim() !== "");
         if (filterVal !== "all" && actual.length !== parseInt(filterVal)) return;
         actual.forEach((name, idx) => { if(stats[name]) { stats[name].played++; stats[name].score += getEarnedScore(idx, actual.length); if (idx === 0) stats[name].wins++; } });
@@ -1273,10 +1345,15 @@ function renderStats() {
 
     const filterVal = document.getElementById('statsFilterCount')?.value || "all";
     const monthVal = document.getElementById('statsFilterMonth')?.value || "";
+    const gameTypeVal = getFilterGameType();
+    const gameTypeText = getFilterGameTypeLabel(gameTypeVal);
+    const statsLabelEl = document.getElementById('statsFilterLabel');
+    if (statsLabelEl) statsLabelEl.innerText = `(${monthVal || "전체"}, ${filterVal === "all" ? "전체" : filterVal + "인"}, ${gameTypeText})`;
     let stats = {}; players.forEach(p => stats[p] = { played: 0, ranks: [0,0,0,0,0], score: 0 });
     
     gameLogs.forEach(g => {
         if (monthVal && !g.dateStr.startsWith(monthVal)) return;
+        if (!matchesGameTypeFilter(g, gameTypeVal)) return;
         const act = g.ranks.filter(n => n.trim() !== "");
         if (filterVal !== "all" && act.length !== parseInt(filterVal)) return;
         act.forEach((name, idx) => { 
@@ -1311,10 +1388,12 @@ function renderStats() {
 function showDefenseDetail(playerName) {
     const filterVal = document.getElementById('statsFilterCount')?.value || "all";
     const monthVal = document.getElementById('statsFilterMonth')?.value || "";
+    const gameTypeVal = getFilterGameType();
     let victimStats = {}; 
 
     gameLogs.forEach(g => {
         if (monthVal && !g.dateStr.startsWith(monthVal)) return;
+        if (!matchesGameTypeFilter(g, gameTypeVal)) return;
         if (g.startOrder && g.startOrder.includes(playerName)) {
             const actual = g.ranks.filter(n => n && n.trim() !== "");
             if (filterVal !== "all" && actual.length !== parseInt(filterVal)) return;
@@ -1400,18 +1479,21 @@ function shareDefenseDetail(name) {
 function renderDefenseStats() {
     const filterVal = document.getElementById('statsFilterCount')?.value || "all";
     const monthVal = document.getElementById('statsFilterMonth')?.value || "";
+    const gameTypeVal = getFilterGameType();
+    const gameTypeText = getFilterGameTypeLabel(gameTypeVal);
 
     const labelEl = document.getElementById('defenseFilterLabel');
     if (labelEl) {
         let countText = filterVal === "all" ? "전체" : filterVal + "인";
         let monthText = monthVal ? monthVal : "전체";
-        labelEl.innerText = `(${monthText}, ${countText})`;
+        labelEl.innerText = `(${monthText}, ${countText}, ${gameTypeText})`;
     }
 
     let defenseStats = {}; players.forEach(p => defenseStats[p] = { totalNextRank: 0, count: 0 });
     
     gameLogs.forEach(g => {
         if (monthVal && !g.dateStr.startsWith(monthVal)) return;
+        if (!matchesGameTypeFilter(g, gameTypeVal)) return;
         if (g.startOrder && g.startOrder.length > 0) {
             const actual = g.ranks.filter(n => n && n.trim() !== "");
             if (filterVal !== "all" && actual.length !== parseInt(filterVal)) return;
@@ -1459,9 +1541,12 @@ function renderMemberHistory(name, rank = "") {
     const area = document.getElementById('memberHistoryArea');
     const filterVal = document.getElementById('statsFilterCount')?.value || "all";
     const monthVal = document.getElementById('statsFilterMonth')?.value || "";
+    const gameTypeVal = getFilterGameType();
+    const gameTypeText = getFilterGameTypeLabel(gameTypeVal);
 
     const allPersonal = gameLogs.filter(g => {
         if (monthVal && !g.dateStr.startsWith(monthVal)) return false;
+        if (!matchesGameTypeFilter(g, gameTypeVal)) return false;
         const actual = g.ranks.filter(n => n.trim() !== "");
         if (!actual.includes(name)) return false; 
         if (filterVal !== "all" && actual.length !== parseInt(filterVal)) return false; 
@@ -1509,11 +1594,11 @@ function renderMemberHistory(name, rank = "") {
         }, 1000);
     }
 
-    let filterText = filterVal === 'all' ? '전체 인원' : filterVal + '인 게임';
-    let monthText = monthVal ? monthVal + '월' : '전체 기간';
+    let filterText = filterVal === 'all' ? '전체' : filterVal + '인';
+    let monthText = monthVal ? monthVal : '전체';
 
     let html = `<div style="font-size:15px; font-weight:900; color:${getPlayerColor(name)}; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; border-bottom:2px dashed ${getPlayerColor(name)}50; padding-bottom:10px;">
-                    <div>${playerThemes[name].emoji} ${name} 프로필 <span style="font-size:11px; color:#999;">(${monthText}, ${filterText})</span></div>
+                    <div>${playerThemes[name].emoji} ${name} 프로필 <span style="font-size:11px; color:#999;">(${monthText}, ${filterText}, ${gameTypeText})</span></div>
                     <div style="font-size:13px; cursor:pointer;" onclick="closeMemberHistory()">닫기 ✕</div>
                 </div>`;
                 
@@ -1761,8 +1846,9 @@ function renderGameList() {
                     
         games.forEach((g, idx) => { 
             const names = g.ranks.filter(n => n && n.trim() !== ""); 
+            const gType = normalizeGameType(g);
             html += `<div class="game-item" onclick="toggleActionOverlay(this)">
-                         <div class="game-info"><span>${idx+1}G</span><div style="display:inline-flex; align-items:center;">${generateNamesHTML(names)}</div></div>
+                         <div class="game-info"><span>${getGameTypeBadgeHTML(gType)}${idx+1}G</span><div style="display:inline-flex; align-items:center;">${generateNamesHTML(names)}</div></div>
                          <div class="action-overlay">
                              <div class="overlay-btn btn-detail-p" onclick="event.stopPropagation(); showQuickViewModal('${g.dateStr}', ${g.round})">순서</div>
                              <div class="overlay-btn btn-edit-p" onclick="event.stopPropagation(); enterEditMode(${g.round}, '${names.join(',')}')">수정</div>
@@ -1789,6 +1875,7 @@ function enterEditMode(round, rankStr) {
     editMode = true; editRound = round; 
     const targetGame = gameLogs.find(g => g.dateStr === selectedDateStr && g.round === round);
     currentStartOrder = (targetGame && targetGame.startOrder) ? [...targetGame.startOrder] : [];
+    if (targetGame) setSelectedGameType(normalizeGameType(targetGame));
     updateInputFields(rankStr.split(',')); 
     document.getElementById('editBadge').style.display = 'block'; document.getElementById('inputCard').classList.add('edit-active'); 
     const btn = document.getElementById('mainBtn'); btn.innerText = "수정 완료"; btn.classList.add('edit-btn'); 
@@ -1807,7 +1894,7 @@ function cancelEdit() {
 async function deleteGame(round) { 
     if(!confirm("정말 삭제할거야?")) return; 
     showLoading(true, "삭제 중"); 
-    try { await fetch(GAS_URL, { method: 'POST', body: JSON.stringify({ action: "DELETE", round: round }) }); fetchData(); } 
+    try { await fetch(GAS_URL, { method: 'POST', body: JSON.stringify({ apiKey: API_SECRET_KEY, action: "DELETE", round: round }) }); fetchData(); } 
     catch (e) { showLoading(false); } 
 }
 
@@ -1835,6 +1922,8 @@ function showMonthlyAwards() {
     triggerHaptic(10);
     const monthVal = document.getElementById('awardsMonthBtn')?.value || ""; 
     const filterVal = document.getElementById('statsFilterCount')?.value || "all";
+    const gameTypeVal = getFilterGameType();
+    const gameTypeText = getFilterGameTypeLabel(gameTypeVal);
 
     if (!monthVal) {
         showToastMsg('"월 선택" 버튼을 클릭하여 월을 선택하세요.');
@@ -1846,6 +1935,7 @@ function showMonthlyAwards() {
         const count = parseInt(filterVal);
         filtered = filtered.filter(g => g.ranks.filter(n => n.trim() !== "").length === count);
     }
+    filtered = filtered.filter(g => matchesGameTypeFilter(g, gameTypeVal));
 
     if (filtered.length === 0) {
         showToastMsg("해당 월의 데이터가 없습니다.");
@@ -1938,14 +2028,14 @@ function showMonthlyAwards() {
     const modal = document.getElementById('awards-modal');
     const content = document.getElementById('awards-content');
 
-    let countText = filterVal === "all" ? "전체 인원" : filterVal + "인";
+    let countText = filterVal === "all" ? "전체" : filterVal + "인";
     
     content.innerHTML = `
         <div class="replay-card" style="cursor:pointer; position:relative; overflow:hidden;" onclick="closeAwardsModal()">
             <div style="position:absolute; top:-20px; left:-20px; font-size:100px; opacity:0.1; transform:rotate(-15deg);">🏆</div>
             <div class="replay-header" style="font-size:16px; color:#ffeb3b; text-shadow:0 0 10px rgba(255,235,59,0.5);">🏆 MONTHLY AWARDS</div>
             <div style="font-size:22px; font-weight:900; color:#fff; margin-bottom:5px;">[ ${monthVal} ]</div>
-            <div style="font-size:12px; color:#b0bec5; font-weight:800; margin-bottom:20px;">(${countText} 기준)</div>
+            <div style="font-size:12px; color:#b0bec5; font-weight:800; margin-bottom:20px;">(${monthVal}, ${countText}, ${gameTypeText})</div>
             
             <div class="replay-row" style="flex-direction:column; align-items:flex-start; text-align:left; background:rgba(155,89,182,0.1); border-color:rgba(155,89,182,0.3);">
                 <div style="font-size:12px; color:#e040fb; font-weight:900; margin-bottom:5px;">👑 이달의 MVP (최고 승점)</div>
@@ -2017,16 +2107,22 @@ function shareMonthlyAwards(monthVal) {
 }
 
 function analyzeStrategy() {
+    const filterVal = document.getElementById('statsFilterCount')?.value || "all";
+    const monthVal = document.getElementById('statsFilterMonth')?.value || "";
+    const gameTypeVal = getFilterGameType();
+    const gameTypeText = getFilterGameTypeLabel(gameTypeVal);
+    const stratLabelEl = document.getElementById('strategyFilterLabel');
+    if (stratLabelEl) stratLabelEl.innerText = `(${monthVal || "전체"}, ${filterVal === "all" ? "전체" : filterVal + "인"}, ${gameTypeText})`;
+
     const player = document.getElementById('strategyPlayer').value;
     const area = document.getElementById('strategyResultArea'); const shareBtn = document.getElementById('strategy-share-btn');
     if (!player) { area.style.display = 'none'; if (shareBtn) shareBtn.style.display = 'none'; return; }
 
-    const filterVal = document.getElementById('statsFilterCount')?.value || "all";
-    const monthVal = document.getElementById('statsFilterMonth')?.value || "";
     let stats = {}; 
 
     gameLogs.forEach(g => {
         if (monthVal && !g.dateStr.startsWith(monthVal)) return;
+        if (!matchesGameTypeFilter(g, gameTypeVal)) return;
         if (g.startOrder && g.startOrder.includes(player)) {
             const actual = g.ranks.filter(n => n && n.trim() !== "");
             if (filterVal !== "all" && actual.length !== parseInt(filterVal)) return;
@@ -2081,13 +2177,17 @@ function analyzeStrategy() {
 function shareStrategyResult() { const player = document.getElementById('strategyPlayer').value; captureAndShare('strategy-capture-area', 'strategy-share-btn', `strategy_${player}.png`, '상성 분석', `${player} 선수의 상성 분석 결과입니다!`); }
 
 function analyzeOrderStats() {
+    const filterVal = document.getElementById('statsFilterCount')?.value || "all";
+    const monthVal = document.getElementById('statsFilterMonth')?.value || "";
+    const gameTypeVal = getFilterGameType();
+    const gameTypeText = getFilterGameTypeLabel(gameTypeVal);
+    const orderLabelEl = document.getElementById('orderStatsFilterLabel');
+    if (orderLabelEl) orderLabelEl.innerText = `(${monthVal || "전체"}, ${filterVal === "all" ? "전체" : filterVal + "인"}, ${gameTypeText})`;
+
     const player = document.getElementById('orderStatsPlayer').value;
     const area = document.getElementById('orderStatsResultArea'); 
     const shareBtn = document.getElementById('orderStats-share-btn');
     if (!player) { area.style.display = 'none'; if (shareBtn) shareBtn.style.display = 'none'; return; }
-
-    const filterVal = document.getElementById('statsFilterCount')?.value || "all";
-    const monthVal = document.getElementById('statsFilterMonth')?.value || "";
     
     let stats = {
         '초구(1번)': { games: 0, totalRank: 0, wins: 0, lasts: 0 },
@@ -2100,6 +2200,7 @@ function analyzeOrderStats() {
 
     gameLogs.forEach(g => {
         if (monthVal && !g.dateStr.startsWith(monthVal)) return;
+        if (!matchesGameTypeFilter(g, gameTypeVal)) return;
         if (g.startOrder && g.startOrder.includes(player)) {
             const actual = g.ranks.filter(n => n && n.trim() !== "");
             if (filterVal !== "all" && actual.length !== parseInt(filterVal)) return;
@@ -2223,7 +2324,7 @@ function cancelReset() {
 async function executeReset() {
     showLoading(true, "모든 데이터 소각 중...");
     try {
-        const response = await fetch(GAS_URL, { method: 'POST', body: JSON.stringify({ action: "RESET" }) });
+        const response = await fetch(GAS_URL, { method: 'POST', body: JSON.stringify({ apiKey: API_SECRET_KEY, action: "RESET" }) });
         if (response.ok) {
             gameLogs = []; renderAll(); alert("모든 데이터가 영구적으로 초기화되었습니다.");
         } else { throw new Error("Reset Failed"); }
@@ -2334,9 +2435,11 @@ function showH2HDetailModal(playerName, type) {
     triggerHaptic(10);
     const filterVal = document.getElementById('statsFilterCount')?.value || "all";
     const monthVal = document.getElementById('statsFilterMonth')?.value || "";
+    const gameTypeVal = getFilterGameType();
 
     const allPersonal = gameLogs.filter(g => {
         if (monthVal && !g.dateStr.startsWith(monthVal)) return false; 
+        if (!matchesGameTypeFilter(g, gameTypeVal)) return false;
         const actual = g.ranks.filter(n => n.trim() !== "");
         if (!actual.includes(playerName)) return false; 
         if (filterVal !== "all" && actual.length !== parseInt(filterVal)) return false; 
@@ -2436,7 +2539,7 @@ function showQuickViewModal(dateStr, round) {
     
     let html = `<div style="font-size:40px; margin-bottom:10px; display:block; text-align:center;">🎯</div>
                 <div style="font-size:18px; font-weight:900; color:var(--text-color); margin-bottom:5px; display:block; text-align:center;">${dateStr}</div>
-                <div style="font-size:14px; font-weight:800; color:var(--sub-text); margin-bottom: 20px; display:block; text-align:center;">[ ${gameNumber}G 초구 및 순서와 순위 ]</div>
+                <div style="font-size:14px; font-weight:800; color:var(--sub-text); margin-bottom: 20px; display:block; text-align:center;">[ ${getGameTypeBadgeHTML(normalizeGameType(targetGame))}${gameNumber}G 초구 및 순서와 순위 ]</div>
                 <div style="display:block; font-weight:900;">`;
     
     startOrder.forEach((name, i) => {
@@ -2521,11 +2624,11 @@ function importData(event) {
             if (!Array.isArray(importedData)) throw new Error("Invalid format");
             if (!confirm(`백업 파일에서 ${importedData.length}개의 데이터를 발견했습니다.\n전체 복구를 진행하시겠습니까?`)) { event.target.value = ''; return; }
             showLoading(true, "기존 데이터 초기화 중...");
-            await fetch(GAS_URL, { method: 'POST', body: JSON.stringify({ action: "RESET" }) });
+            await fetch(GAS_URL, { method: 'POST', body: JSON.stringify({ apiKey: API_SECRET_KEY, action: "RESET" }) });
             for (let i = 0; i < importedData.length; i++) {
                 showLoading(true, `데이터 복구 중... (${i + 1} / ${importedData.length})`);
                 const game = importedData[i]; const ranks = game.ranks || [];
-                const payload = { action: "SAVE", date: game.dateStr, ranks: [ranks[0] || "", ranks[1] || "", ranks[2] || "", ranks[3] || "", ranks[4] || ""], startOrder: game.startOrder || null };
+                const payload = { apiKey: API_SECRET_KEY, action: "SAVE", date: game.dateStr, ranks: [ranks[0] || "", ranks[1] || "", ranks[2] || "", ranks[3] || "", ranks[4] || ""], startOrder: game.startOrder || null, gameType: normalizeGameType(game) };
                 await fetch(GAS_URL, { method: 'POST', body: JSON.stringify(payload) });
             }
             alert("데이터 복구가 성공적으로 완료되었습니다!"); event.target.value = ''; showLoading(true, "최신 데이터 불러오는 중..."); await fetchData();
@@ -2540,7 +2643,8 @@ function resetSearch() {
     const dateInput = document.getElementById('searchDateRange'); const playerInput = document.getElementById('searchPlayer');
     const sArea = document.getElementById('searchSummaryArea'); const lArea = document.getElementById('searchHistoryListArea');
     const shareBtn = document.getElementById('search-share-btn');
-    if(dateInput) dateInput.value = ''; if(playerInput) playerInput.value = '';
+    const gameTypeInput = document.getElementById('searchGameType');
+    if(dateInput) dateInput.value = ''; if(playerInput) playerInput.value = ''; if(gameTypeInput) gameTypeInput.value = 'all';
     if(sArea) { sArea.innerHTML = ''; sArea.style.display = 'none'; }
     if(lArea) { lArea.innerHTML = ''; lArea.style.display = 'none'; }
     if(shareBtn) shareBtn.style.display = 'none';
@@ -2549,11 +2653,14 @@ function resetSearch() {
 
 function searchRecords() {
     let mon = document.getElementById('searchDateRange').value; const player = document.getElementById('searchPlayer').value;
+    const searchGameType = document.getElementById('searchGameType')?.value || "all";
+    const searchGameTypeText = getFilterGameTypeLabel(searchGameType);
     if (mon === "전체 기간") mon = "";
     if(!player) return alert("선수를 선택해줘!");
     
     const filtered = gameLogs.filter(g => {
         if (mon && !g.dateStr.startsWith(mon)) return false;
+        if (!matchesGameTypeFilter(g, searchGameType)) return false;
         return g.ranks.includes(player);
     });
     filtered.sort((a, b) => (new Date(b.dateStr) - new Date(a.dateStr)) || ((parseInt(b.round) || 0) - (parseInt(a.round) || 0)));
@@ -2578,7 +2685,7 @@ function searchRecords() {
     let safetyRate = filtered.length > 0 ? Math.round(((filtered.length - r[4]) / filtered.length) * 100) : 0;
     
     let monthlyStatsAll = {}; players.forEach(p => monthlyStatsAll[p] = { played: 0, score: 0, win: 0 });
-    const allGamesThisMonth = gameLogs.filter(g => g.dateStr.startsWith(mon));
+    const allGamesThisMonth = gameLogs.filter(g => (!mon || g.dateStr.startsWith(mon)) && matchesGameTypeFilter(g, searchGameType));
     allGamesThisMonth.forEach(g => {
         const actual = g.ranks.filter(n => n.trim() !== "");
         actual.forEach((pName, idx) => {
@@ -2653,15 +2760,16 @@ function searchRecords() {
     
     const allPeriodGames = gameLogs.filter(g => {
         if (mon && !g.dateStr.startsWith(mon)) return false;
+        if (!matchesGameTypeFilter(g, searchGameType)) return false;
         return true;
     });
     const uniquePeriodDates = new Set(allPeriodGames.map(g => g.dateStr));
     const totalPeriodDays = uniquePeriodDates.size;
 
-    const monText = mon ? mon : "전체 기간";
+    const monText = mon ? mon : "전체";
 
     sArea.innerHTML = `<div class="summary-box" style="margin: 0 -5px; box-sizing: border-box; background:var(--record-bg); border:2px solid var(--record-border); border-radius:15px; padding:25px 15px;">
-                           <div class="search-summary-title" style="text-align:center; font-weight:900; color:var(--text-color); margin-bottom:20px; font-size:clamp(14px, 4.5vw, 18px); letter-spacing:-0.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">[ ${player}, ${monText}, ${totalPeriodDays}일 중 ${totalDays}일 ]</div>                           <div style="display: flex; justify-content: center; align-items: center; width: 100%; box-sizing: border-box; margin-bottom: 35px;">${createRing(winRateVal, '#9B59B6', '승률', 'win')}${createRing(avgScoreVal, '#FF6B81', '평균득점', 'score')}${createRing(safetyVal, '#3498DB', '생존율', 'safety')}</div>
+                           <div class="search-summary-title" style="text-align:center; font-weight:900; color:var(--text-color); margin-bottom:20px; font-size:clamp(13px, 4.2vw, 17px); letter-spacing:-0.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">[ ${player}, ${monText}, ${searchGameTypeText}, ${totalPeriodDays}일 중 ${totalDays}일 ]</div>                           <div style="display: flex; justify-content: center; align-items: center; width: 100%; box-sizing: border-box; margin-bottom: 35px;">${createRing(winRateVal, '#9B59B6', '승률', 'win')}${createRing(avgScoreVal, '#FF6B81', '평균득점', 'score')}${createRing(safetyVal, '#3498DB', '생존율', 'safety')}</div>
                            <div style="background: rgba(255,255,255,0.7); border: 2px dashed ${styleColor}; border-radius: 12px; padding: 15px; margin-bottom: 20px; text-align: center; cursor: pointer; transition: all 0.2s;" onclick="showInfoModal('style')">
                                <div style="font-size: 13px; font-weight: 800; color: var(--sub-text); margin-bottom: 5px;">나의 당구 MBTI <span style="font-size:10px; opacity:0.6;">(터치 시 기준 안내)</span></div>
                                <div style="font-size: 20px; font-weight: 900; color: ${styleColor}; margin-bottom: 8px;">${billiardsStyle}</div><div style="font-size: 12px; font-weight: 700; color: #555; line-height: 1.4; word-break: keep-all;">${styleDesc}</div>
@@ -2676,7 +2784,7 @@ function searchRecords() {
                                const rankLabel = rankIndex === 0 ? '1위🥇' : (rankIndex === actual.length-1 ? '꼴찌💀' : (rankIndex+1)+'위');
                                const sameDateGames = gameLogs.filter(x => x.dateStr === g.dateStr); const gameNumber = sameDateGames.findIndex(x => x.round === g.round) + 1;
                                return `<div class="history-item search-result-card" style="flex-direction:column; align-items:flex-start; gap:5px;">
-                                           <div style="display:flex; justify-content:space-between; width:100%;"><div style="font-size:13px; color:var(--sub-text);">${g.dateStr} <span style="font-size:12px; font-weight:900; color:var(--rank1); margin-left:6px;">${gameNumber}G</span></div><div style="font-size:14px; font-weight:900; color:${rankColor};">${rankLabel}</div></div>
+                                           <div style="display:flex; justify-content:space-between; width:100%;"><div style="font-size:13px; color:var(--sub-text);">${getGameTypeBadgeHTML(normalizeGameType(g))}${g.dateStr} <span style="font-size:12px; font-weight:900; color:var(--rank1); margin-left:6px;">${gameNumber}G</span></div><div style="font-size:14px; font-weight:900; color:${rankColor};">${rankLabel}</div></div>
                                            <div style="font-size:12px; display:inline-flex; align-items:center;">${generateNamesHTML(actual)}</div>
                                        </div>`;
                            }).join('')}
@@ -2691,13 +2799,18 @@ function renderLastPlaceRecord() {
     const tbody = document.getElementById('lastPlaceBody');
     if (!tbody) return;
 
+    const gameTypeVal = getFilterGameType();
+    const gameTypeText = getFilterGameTypeLabel(gameTypeVal);
+    const lpLabelEl = document.getElementById('lastPlaceFilterLabel');
+    if (lpLabelEl) lpLabelEl.innerText = `(전체, 전체, ${gameTypeText})`;
+
     let stats = {};
     players.forEach(p => {
         stats[p] = { lastDate: null, lastRound: null, lastGameNumber: null, gamesSinceLast: 0, hasRecord: false };
     });
 
-    // 시간 순으로 전체 게임 정렬 (순방향)
-    const sortedGames = [...gameLogs].sort((a, b) => {
+    // 시간 순으로 선택된 게임 방식 정렬 (순방향)
+    const sortedGames = gameLogs.filter(g => matchesGameTypeFilter(g, gameTypeVal)).sort((a, b) => {
         const dateA = new Date(a.dateStr);
         const dateB = new Date(b.dateStr);
         if (dateA - dateB !== 0) return dateA - dateB;
@@ -2802,11 +2915,13 @@ function renderStreakRecords() {
 
     const filterVal = document.getElementById('statsFilterCount')?.value || "all";
     const monthVal = document.getElementById('statsFilterMonth')?.value || "";
+    const gameTypeVal = getFilterGameType();
+    const gameTypeText = getFilterGameTypeLabel(gameTypeVal);
     const labelEl = document.getElementById('streakFilterLabel');
     if (labelEl) {
         let countText = filterVal === "all" ? "전체" : filterVal + "인";
         let monthText = monthVal ? monthVal : "전체";
-        labelEl.innerText = `(${monthText}, ${countText})`;
+        labelEl.innerText = `(${monthText}, ${countText}, ${gameTypeText})`;
     }
 
     let stats = {};
@@ -2832,6 +2947,7 @@ function renderStreakRecords() {
 
     sortedGames.forEach(g => {
         if (monthVal && !g.dateStr.startsWith(monthVal)) return;
+        if (!matchesGameTypeFilter(g, gameTypeVal)) return;
         const actual = g.ranks.filter(n => n && n.trim() !== "");
         if (filterVal !== "all" && actual.length !== parseInt(filterVal)) return;
         if (actual.length <= 1) return;
@@ -3031,6 +3147,13 @@ function analyzeStaminaStats() {
     const shareBtn = document.getElementById('stamina-share-btn');
     if (!selectEl || !area) return;
 
+    const filterVal = document.getElementById('statsFilterCount')?.value || "all";
+    const monthVal = document.getElementById('statsFilterMonth')?.value || "";
+    const gameTypeVal = getFilterGameType();
+    const gameTypeText = getFilterGameTypeLabel(gameTypeVal);
+    const staminaLabelEl = document.getElementById('staminaFilterLabel');
+    if (staminaLabelEl) staminaLabelEl.innerText = `(${monthVal || "전체"}, ${filterVal === "all" ? "전체" : filterVal + "인"}, ${gameTypeText})`;
+
     const player = selectEl.value;
     if (!player) {
         area.style.display = 'none';
@@ -3038,12 +3161,10 @@ function analyzeStaminaStats() {
         return;
     }
 
-    const filterVal = document.getElementById('statsFilterCount')?.value || "all";
-    const monthVal = document.getElementById('statsFilterMonth')?.value || "";
-
-    // 날짜별 전체 게임을 라운드 순으로 정리하여 몇 번째 게임인지, 그날 총 몇 게임을 했는지 파악
+    // 날짜별 선택된 게임 방식의 경기를 라운드 순으로 정리하여 몇 번째 게임인지, 그날 총 몇 게임을 했는지 파악
     const gamesByDate = {};
     gameLogs.forEach(g => {
+        if (!matchesGameTypeFilter(g, gameTypeVal)) return;
         if (!gamesByDate[g.dateStr]) gamesByDate[g.dateStr] = [];
         gamesByDate[g.dateStr].push(g);
     });
@@ -3744,11 +3865,13 @@ function analyzeRivalMatchup() {
 
  const filterVal = document.getElementById('statsFilterCount')?.value || "all";
  const monthVal = document.getElementById('statsFilterMonth')?.value || "";
+ const rivalGameType = document.getElementById('rivalGameType')?.value || getFilterGameType();
+ const rivalGameTypeText = getFilterGameTypeLabel(rivalGameType);
  const labelEl = document.getElementById('rivalFilterLabel');
  if (labelEl) {
  let countText = filterVal === "all" ? "전체" : filterVal + "인";
  let monthText = monthVal ? monthVal : "전체";
- labelEl.innerText = `(${monthText}, ${countText})`;
+ labelEl.innerText = `(${monthText}, ${countText}, ${rivalGameTypeText})`;
  }
 
  if (!playerA || !playerB) {
@@ -3785,6 +3908,7 @@ function analyzeRivalMatchup() {
 
  sortedGames.forEach(g => {
  if (monthVal && !g.dateStr.startsWith(monthVal)) return;
+ if (!matchesGameTypeFilter(g, rivalGameType)) return;
  const actual = g.ranks.filter(n => n && n.trim() !== "");
  if (filterVal !== "all" && actual.length !== parseInt(filterVal)) return;
  if (!actual.includes(playerA) || !actual.includes(playerB)) return;
@@ -3827,7 +3951,8 @@ function analyzeRivalMatchup() {
  rankA: idxA + 1,
  rankB: idxB + 1,
  pCount: pCount,
- winnerSide: winnerSide
+ winnerSide: winnerSide,
+ gameType: normalizeGameType(g)
  });
  });
 
@@ -3872,7 +3997,7 @@ function analyzeRivalMatchup() {
  ? `<span style="color:var(--rank1); font-weight:900;">${playerA} 승</span>`
  : `<span style="color:var(--rankL); font-weight:900;">${playerB} 승</span>`;
  return `<div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.55); padding:8px 10px; border-radius:8px; margin-bottom:6px; font-size:12px; font-weight:800;">
- <span style="color:var(--sub-text);">${m.dateStr.slice(5)} (${m.gameNumber}G)</span>
+ <span style="color:var(--sub-text);">${getGameTypeBadgeHTML(m.gameType)}${m.dateStr.slice(5)} (${m.gameNumber}G)</span>
  <span style="color:var(--text-color);">${playerA}(${labelA}) vs ${playerB}(${labelB})</span>
  ${badgeWinner}
  </div>`;
@@ -3950,8 +4075,10 @@ function resetRivalMatchup() {
  const area = document.getElementById('rivalResultArea');
  const resetBtn = document.getElementById('rival-reset-btn');
  const shareBtn = document.getElementById('rival-share-btn');
+ const selGT = document.getElementById('rivalGameType');
  if (selA) selA.value = '';
  if (selB) selB.value = '';
+ if (selGT) selGT.value = getFilterGameType();
  if (area) {
  area.innerHTML = '';
  area.style.display = 'none';
