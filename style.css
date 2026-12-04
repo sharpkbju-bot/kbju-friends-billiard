@@ -1,6 +1,6 @@
 @charset "UTF-8";
 
-/* Billiard World Style v9.96 - Live Pulse Edition */
+/* Billiard World Style v10.00 - Live Pulse Edition */
 /* [절대 원칙 준수]: 최적화 전면 금지, 모든 클래스와 테마를 개별적으로 분리 전개함 */
 
 :root { 
@@ -1910,4 +1910,193 @@ span.flatpickr-weekday { font-weight: 900 !important; color: #95a5a6 !important;
 [data-theme='dark'] .rival-reset-btn {
  background: linear-gradient(145deg, #ba68c8, #8e24aa);
  color: #ffffff;
+}
+
+
+/* ============================================================
+   🎱 V10.00 게임 방식(3구/4구) 라디오 버튼 및 필터·배지 독립 스타일
+   (기존 화면 크기 옵션 .zoom-wrap 및 테마 규칙은 일절 수정하지 않음)
+   ============================================================ */
+
+.game-type-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    padding: 0 2px;
+}
+
+.game-type-wrap > span {
+    width: 85px;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--label-text);
+    text-align: left;
+    flex-shrink: 0;
+}
+
+#inputCard .game-type-wrap {
+    background: rgba(255, 255, 255, 0.42);
+    padding: 10px 14px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    margin-bottom: 12px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.game-type-options {
+    margin-left: auto;
+    display: flex;
+    gap: 14px;
+    align-items: center;
+}
+
+.game-type-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 900;
+    font-size: 14px;
+    cursor: pointer;
+    padding: 4px 10px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.55);
+    border: 1.5px solid rgba(0, 0, 0, 0.08);
+    transition: all 0.2s ease;
+}
+
+.game-type-4ball {
+    color: #1A237E;
+}
+
+.game-type-3ball {
+    color: #c0392b;
+}
+
+.game-type-label input[type="radio"] {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    cursor: pointer;
+    accent-color: var(--rank1);
+}
+
+.game-type-3ball input[type="radio"] {
+    accent-color: #e74c3c;
+}
+
+/* 네이비 테마 전용 독립 선언 */
+[data-theme='navy'] .game-type-wrap span {
+    color: var(--label-text) !important;
+}
+
+[data-theme='navy'] #inputCard .game-type-wrap {
+    background: rgba(0, 0, 0, 0.28);
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+[data-theme='navy'] .game-type-label {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.15);
+}
+
+[data-theme='navy'] .game-type-4ball {
+    color: #64b5f6 !important;
+}
+
+[data-theme='navy'] .game-type-3ball {
+    color: #ff8a80 !important;
+}
+
+[data-theme='navy'] #statsFilterGameType {
+    color: #4dd0e1 !important;
+    background: rgba(0, 0, 0, 0.3) !important;
+    border-color: #4dd0e1 !important;
+}
+
+/* 다크 테마 전용 독립 선언 */
+[data-theme='dark'] .game-type-wrap span {
+    color: var(--label-text) !important;
+}
+
+[data-theme='dark'] #inputCard .game-type-wrap {
+    background: rgba(0, 0, 0, 0.32);
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+[data-theme='dark'] .game-type-label {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.15);
+}
+
+[data-theme='dark'] .game-type-4ball {
+    color: #64b5f6 !important;
+}
+
+[data-theme='dark'] .game-type-3ball {
+    color: #ff8a80 !important;
+}
+
+[data-theme='dark'] #statsFilterGameType {
+    color: #4dd0e1 !important;
+    background: rgba(0, 0, 0, 0.3) !important;
+    border-color: #4dd0e1 !important;
+}
+
+/* 확대 모드 필터 크기 호환 선언 */
+.zoom-active #statsFilterGameType {
+    font-size: 11px !important;
+    padding: 4px 4px !important;
+    flex: 1 !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+}
+
+/* 3구 / 4구 경기 배지 독립 스타일 */
+.game-type-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 900;
+    padding: 2px 6px;
+    border-radius: 6px;
+    margin-right: 4px;
+    vertical-align: middle;
+    line-height: 1.2;
+    letter-spacing: -0.3px;
+}
+
+.game-type-badge.badge-4ball {
+    background: rgba(33, 150, 243, 0.14);
+    color: #1565c0;
+    border: 1px solid rgba(33, 150, 243, 0.35);
+}
+
+.game-type-badge.badge-3ball {
+    background: rgba(231, 76, 60, 0.14);
+    color: #c0392b;
+    border: 1px solid rgba(231, 76, 60, 0.35);
+}
+
+[data-theme='navy'] .game-type-badge.badge-4ball {
+    background: rgba(100, 181, 246, 0.18);
+    color: #90caf9;
+    border: 1px solid rgba(100, 181, 246, 0.45);
+}
+
+[data-theme='navy'] .game-type-badge.badge-3ball {
+    background: rgba(255, 138, 128, 0.18);
+    color: #ffab91;
+    border: 1px solid rgba(255, 138, 128, 0.45);
+}
+
+[data-theme='dark'] .game-type-badge.badge-4ball {
+    background: rgba(100, 181, 246, 0.18);
+    color: #90caf9;
+    border: 1px solid rgba(100, 181, 246, 0.45);
+}
+
+[data-theme='dark'] .game-type-badge.badge-3ball {
+    background: rgba(255, 138, 128, 0.18);
+    color: #ffab91;
+    border: 1px solid rgba(255, 138, 128, 0.45);
 }
