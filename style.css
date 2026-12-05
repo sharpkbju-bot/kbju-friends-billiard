@@ -2140,11 +2140,87 @@ span.flatpickr-weekday { font-weight: 900 !important; color: #95a5a6 !important;
 }
 
 [data-theme='dark'] .game-start-content {
-    background: linear-gradient(145deg, #2a183b, #1c1c24);
-    border-color: #ba68c8;
-    box-shadow: 0 14px 35px rgba(186, 104, 200, 0.35);
+  background: linear-gradient(145deg, #2a183b, #1c1c24);
+  border-color: #ba68c8;
+  box-shadow: 0 14px 35px rgba(186, 104, 200, 0.35);
 }
 
+/* ============================================================
+   🔼 V10.00 화면 우측 하단 반투명 "맨 위로" 플로팅 버튼 독립 스타일
+   (각 카드 영역 침범 최소화 및 테마별 개별 분리 전개)
+   ============================================================ */
+
+.scroll-top-btn {
+  position: fixed;
+  right: 10px;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(52, 73, 94, 0.35);
+  background: rgba(255, 255, 255, 0.58);
+  color: #2c3e50;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 0;
+  cursor: pointer;
+  z-index: 9990;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(10px);
+  transition: opacity 0.25s ease, transform 0.25s ease, background 0.2s ease;
+}
+
+.scroll-top-btn.visible {
+  opacity: 0.72;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.scroll-top-btn.visible:active {
+  opacity: 0.95;
+  transform: scale(0.92);
+}
+
+.scroll-top-arrow {
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.scroll-top-label {
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.5px;
+}
+
+/* 네이비(navy) 테마 전용 독립 선언 */
+[data-theme='navy'] .scroll-top-btn {
+  background: rgba(20, 40, 78, 0.62);
+  border-color: rgba(100, 181, 246, 0.55);
+  color: #e3f2fd;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+/* 다크(dark) 테마 전용 독립 선언 */
+[data-theme='dark'] .scroll-top-btn {
+  background: rgba(38, 38, 44, 0.65);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #f5f5f5;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+}
+
+/* 확대 모드(1.2배) 크기 역보정 - 기본 모드와 동일한 컴팩트 규격 유지 */
+.zoom-active .scroll-top-btn {
+  zoom: 0.833333;
+}
 .zoom-active .game-start-content {
     zoom: 0.833333;
 }
