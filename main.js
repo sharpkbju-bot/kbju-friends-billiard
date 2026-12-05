@@ -11,7 +11,7 @@ let globalToastTimeout = null;
 let audioCtx = null; // V9.50 Web Audio API Context
 let replayInterval = null; // [V9.62 신규] 오늘의 복기 애니메이션 타이머
 let awardsCountdownInterval = null; // [V9.74 신규] 월간 종합 하이라이트 10초 자동 종료 타이머
-let gameStartModalTimeout = null; // [V10.00 신규] 게임 방식 시작 4초 안내 팝업 타이머
+let gameStartModalTimeout = null; // [V10.00 신규] 게임 방식 시작 3초 안내 팝업 타이머
 let gameStartCountdownInterval = null; // [V10.00 신규] 게임 방식 시작 팝업 카운트다운 인터벌
 
 function triggerHaptic(pattern) {
@@ -639,7 +639,7 @@ function resetPlayerSelection() {
     if (saveBtn) saveBtn.classList.remove('flash-save-active');
     clearAiPredictionBanner();
 }
-// [V10.00 신규] 3구/4구 게임 시작 4초 안내 팝업 독립 함수
+// [V10.00 신규] 3구/4구 게임 시작 3초 안내 팝업 독립 함수
 function showGameStartPopup(gameType, onComplete) {
     const modal = document.getElementById('game-start-modal');
     const content = document.getElementById('game-start-content');
@@ -653,7 +653,7 @@ function showGameStartPopup(gameType, onComplete) {
 
     const gt = (gameType === "3구") ? "3구" : "4구";
     const accentColor = gt === "3구" ? "#e74c3c" : "#8e44ad";
-    let remainSec = 4;
+    let remainSec = 3;
 
     content.innerHTML = `
         <div style="font-size: 46px; margin-bottom: 12px;">🎱</div>
