@@ -1603,7 +1603,7 @@ function renderMemberHistory(name, rank = "") {
     }).sort((a, b) => (new Date(b.dateStr) - new Date(a.dateStr)) || ((parseInt(b.round) || 0) - (parseInt(a.round) || 0)));
     
     if (allPersonal.length === 0) { 
-        showToastMsg("해당 조건의 기록이 없습니다.");
+        showToastMsg("해당 선수의 기록이 없습니다.");
         return; 
     }
     
