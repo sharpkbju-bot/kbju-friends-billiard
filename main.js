@@ -4112,11 +4112,36 @@ function analyzeRivalMatchup() {
 
 // [V9.96 신규] 1:1 라이벌 정밀 비교 스크린샷 공유 버튼 연동
 function shareRivalResult() {
- const pA = document.getElementById('rivalPlayerA')?.value || "선수A";
- const pB = document.getElementById('rivalPlayerB')?.value || "선수B";
- captureAndShare('rival-capture-area', 'rival-share-btn', `rival_${pA}_vs_${pB}.png`, '1:1 라이벌 정밀 비교', `${pA} vs ${pB} 헤드투헤드 매치업 분석 결과입니다!`);
+  const pA = document.getElementById('rivalPlayerA')?.value || "선수A";
+  const pB = document.getElementById('rivalPlayerB')?.value || "선수B";
+  captureAndShare('rival-capture-area', 'rival-share-btn', `rival_${pA}_vs_${pB}.png`, '1:1 라이벌 정밀 비교', `${pA} vs ${pB} 헤드투헤드 매치업 분석 결과입니다!`);
 }
-// [V9.96] 1:1 라이벌 정밀 비교 선택 및 결과 초기화 독립 함수
+
+// [V10.00] 화면 우측 하단 "맨 위로" 버튼 클릭 시 앱 최상단 이동 독립 함수
+function scrollToAppTop() {
+  triggerHaptic(10);
+  try {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } catch (e) {
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }
+}
+
+// [V10.00] 스크롤 위치에 따른 "맨 위로" 버튼 자동 노출/숨김 제어 독립 함수
+function updateScrollTopBtnVisibility() {
+  const btn = document.getElementById('scrollTopBtn');
+  if (!btn) return;
+  const scrollY = window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
+  if (scrollY > 120) {
+    btn.classList.add('visible');
+  } else {
+    btn.classList.remove('visible');
+  }
+}
+
+window.addEventListener('scroll', updateScrollTopBtnVisibility, { passive: true });
+window.addEventListener('load', updateScrollTopBtnVisibility);// [V9.96] 1:1 라이벌 정밀 비교 선택 및 결과 초기화 독립 함수
 function resetRivalMatchup() {
  triggerHaptic(10);
  const selA = document.getElementById('rivalPlayerA');
