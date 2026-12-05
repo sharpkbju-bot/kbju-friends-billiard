@@ -4055,7 +4055,8 @@ function analyzeRivalMatchup() {
  area.innerHTML = `
  <div style="background:var(--bg); border:1.5px solid rgba(0,0,0,0.06); border-radius:14px; padding:15px 12px;">
  <div style="text-align:center; font-size:12.5px; font-weight:900; color:var(--text-color); margin-bottom:12px;">
- 총 <span style="color:var(--accent);">${matchCount}전</span> 맞대결 · ${verdictText}
+ <div style="margin-bottom:4px;">총 <span style="color:var(--accent);">${matchCount}전</span> 맞대결</div>
+ <div style="word-break:keep-all; line-height:1.4;">${verdictText}</div>
  </div>
 
  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
