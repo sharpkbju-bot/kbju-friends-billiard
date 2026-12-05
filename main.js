@@ -585,9 +585,9 @@ function showLastGameResult() {
     const lastGameType = normalizeGameType(lastGame);
     
     let html = `<div style="font-size:40px; margin-bottom:10px; display:block; text-align:center;">🏆</div>
-                <div style="font-size:18px; font-weight:900; color:var(--text-color); margin-bottom:5px; display:block; text-align:center;">LAST GAME RECORD</div>
-                <div style="font-size:15px; font-weight:800; color:var(--sub-text); margin-bottom: 20px; display:block; text-align:center;">[ ${lastGame.dateStr} · ${getGameTypeBadgeHTML(lastGameType)} ]</div>
-                <div style="display:block; font-weight:900;">`;
+    <div style="font-size:18px; font-weight:900; color:var(--text-color); margin-bottom:5px; display:block; text-align:center;">LAST GAME RECORD</div>
+    <div style="font-size:15px; font-weight:800; color:var(--sub-text); margin-bottom: 20px; display:block; text-align:center;">[ ${getGameTypeBadgeHTML(lastGameType)} · ${lastGame.dateStr} ]</div>
+    <div style="display:block; font-weight:900;">`;
     
     actualRanks.forEach((name, i) => {
         const rankLabel = (i === 0) ? "1위🥇" : (i === actualRanks.length - 1 ? "꼴찌💀" : `${i + 1}위`);
