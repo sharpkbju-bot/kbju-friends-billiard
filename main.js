@@ -653,12 +653,12 @@ function showGameStartPopup(gameType, onComplete) {
 
     const gt = (gameType === "3구") ? "3구" : "4구";
     const accentColor = gt === "3구" ? "#e74c3c" : "#8e44ad";
-    let remainSec = 3;
+    let remainSec = 1;
 
     content.innerHTML = `
         <div style="font-size: 46px; margin-bottom: 12px;">🎱</div>
         <div style="font-size: 21px; font-weight: 900; color: ${accentColor}; line-height: 1.45; margin-bottom: 14px; word-break: keep-all;">${gt} 게임을 시작합니다.</div>
-        <div id="game-start-countdown" style="font-size: 13px; font-weight: 800; color: var(--sub-text);">${remainSec}초 후 초구 추첨을 진행합니다...</div>
+        <div id="game-start-countdown" style="font-size: 13px; font-weight: 800; color: var(--sub-text);">${remainSec}초 후 초구 추첨을 진행합니다.</div>
     `;
     modal.style.display = 'flex';
     playSystemSound('pop');
@@ -667,7 +667,7 @@ function showGameStartPopup(gameType, onComplete) {
         remainSec--;
         const cdEl = document.getElementById('game-start-countdown');
         if (cdEl && remainSec > 0) {
-            cdEl.innerText = `${remainSec}초 후 초구 추첨을 진행합니다...`;
+            cdEl.innerText = `${remainSec}초 후 초구 추첨을 진행합니다.`;
         }
     }, 1000);
 
@@ -676,7 +676,7 @@ function showGameStartPopup(gameType, onComplete) {
         modal.style.display = 'none';
         gameStartModalTimeout = null;
         if (typeof onComplete === 'function') onComplete();
-    }, 4000);
+    }, 1000);
 }
 
 function pickRandomOrder() {
