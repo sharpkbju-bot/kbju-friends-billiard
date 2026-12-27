@@ -4282,3 +4282,475 @@ function resetRivalMatchup() {
  if (resetBtn) resetBtn.style.display = 'none';
  if (shareBtn) shareBtn.style.display = 'none';
 }
+
+// ============================================================
+// 📘 V11.30 앱 내장 도움말(Help Guide) 독립 모듈
+// ============================================================
+const BILLIARD_HELP_CATEGORIES = [
+  { key: 'all', label: '전체' },
+  { key: 'play', label: '🎮 경기·초구' },
+  { key: 'dash', label: '🎛️ 대시보드·달력' },
+  { key: 'score', label: '🏆 승점·티어·전적' },
+  { key: 'analysis', label: '📊 심층 분석' },
+  { key: 'search', label: '🔍 검색·공유' },
+  { key: 'settings', label: '⚙️ 설정·백업' }
+];
+
+const BILLIARD_HELP_SECTIONS = [
+  {
+    id: 'help-score-system',
+    category: 'score',
+    badge: 'v11.30 핵심',
+    title: '인원별 차등 승점제 (정수 7점 만점 기준)',
+    keywords: '승점 점수 2인 3인 4인 5인 7점 평균승점 v11.30 차등',
+    targetId: 'scoreRankCard',
+    targetLabel: '멤버별 승점 순위 카드로 이동',
+    html: `
+      <div>2인 경기 1위 시 평균 승점이 하락하는 문제를 해소하기 위해 <b>인원별 차등 승점제(최대 7점)</b>를 적용합니다. 모든 인원수에서 <b>꼴찌는 0점</b>입니다.</div>
+      <table class="help-mini-table">
+        <thead>
+          <tr><th>인원</th><th>1위🥇</th><th>2위</th><th>3위</th><th>4위</th><th>꼴찌💀</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><b>2인</b></td><td><b>+4</b></td><td>-</td><td>-</td><td>-</td><td>0</td></tr>
+          <tr><td><b>3인</b></td><td><b>+5</b></td><td>+2</td><td>-</td><td>-</td><td>0</td></tr>
+          <tr><td><b>4인</b></td><td><b>+6</b></td><td>+3</td><td>+1</td><td>-</td><td>0</td></tr>
+          <tr><td><b>5인</b></td><td><b>+7</b></td><td>+4</td><td>+2</td><td>+1</td><td>0</td></tr>
+        </tbody>
+      </table>
+      <div class="help-tip-box">💡 월별 선수 전적 검색의 <b>평균득점 원형 링 그래프</b>도 7점 만점 기준으로 자동 동기화됩니다.</div>
+    `
+  },
+  {
+    id: 'help-game-type',
+    category: 'play',
+    badge: '경기 설정',
+    title: '게임 방식(4구 / 3구) 및 인원(2~5명) 선택',
+    keywords: '4구 3구 게임방식 인원수 2명 3명 4명 5명 분류 규칙',
+    targetId: 'inputCard',
+    targetLabel: '경기 입력 카드로 이동',
+    html: `
+      <ul class="help-bullet-list">
+        <li><b>게임 인원</b>: 2명~5명 선택 시 순위 입력 칸이 자동 조정되며 초구 추첨 영역으로 이동합니다.</li>
+        <li><b>게임 방식</b>: <b>4구 / 3구</b> 라디오 버튼으로 경기 방식을 구분하여 저장합니다.</li>
+        <li><b>과거 데이터 호환 규칙</b>: <b>2026년 11월 이전</b> 누적 기록은 자동으로 <b>4구</b>로 분류되며, <b>2026년 12월 이후</b>부터는 저장된 방식(4구/3구)으로 분리 집계됩니다.</li>
+      </ul>
+    `
+  },
+  {
+    id: 'help-first-break',
+    category: 'play',
+    badge: '초구 추첨',
+    title: '초구 추첨 3가지 모드 & 중복 방지 로직',
+    keywords: '초구 추첨 랜덤 꼴찌 우선 AI 밸런스 매칭 순서 결정',
+    targetId: 'drawModeWrap',
+    targetLabel: '초구 추첨 영역으로 이동',
+    html: `
+      <div>참여 선수 칩을 인원수에 맞게 선택한 뒤 3가지 모드 중 하나를 골라 추첨합니다.</div>
+      <ul class="help-bullet-list">
+        <li><b>🎲 기본 랜덤</b>: 직전 게임 초구 당첨자 연속 배제 및 순번 중복을 최소화해 공정하게 추첨합니다.</li>
+        <li><b>💀 직전 꼴찌 우선</b>: 직전 게임 최하위 선수에게 초구 우선권을 부여합니다.</li>
+        <li><b>⚖️ AI 밸런스 매칭</b>: 누적 상성·순번 데이터를 분석해 가장 균형 잡힌 타순을 자동 추천합니다.</li>
+      </ul>
+      <div class="help-tip-box">🚨 초구 추첨 후 경기가 끝나면 깜빡이는 <b>순위 저장</b> 버튼을 눌러 반드시 기록을 저장하세요!</div>
+    `
+  },
+  {
+    id: 'help-ai-predict',
+    category: 'play',
+    badge: 'AI 브리핑',
+    title: 'AI 승부 예측 브리핑 & 실시간 현장 주의보',
+    keywords: 'AI 승부예측 확률 주의보 브리핑 10G 그래프 최근 흐름',
+    targetId: 'drawCardArea',
+    targetLabel: '초구 추첨 / AI 예측으로 이동',
+    html: `
+      <div>초구 추첨을 완료하면 누적 빅데이터를 기반으로 <b>이번 GAME AI 승부 예측</b>과 <b>현장 주의보</b>가 자동 표시됩니다.</div>
+      <ul class="help-bullet-list">
+        <li><b>앞주자 상성 성적 (30%)</b>: 바로 앞 순서 선수 뒤에서 쳤을 때의 실제 성적</li>
+        <li><b>배정 순번 실전 승률 (25%)</b>: 뽑힌 순번(초구~말구)에서의 역대 승률</li>
+        <li><b>최근 7G 컨디션 (25%)</b>: 최근 7경기 평균 승점 및 연승/연꼴 흐름</li>
+        <li><b>당일 라운드 체력 (20%)</b>: 첫판·중반·장기전 구간별 강점</li>
+      </ul>
+      <div class="help-tip-box">📈 추첨 팝업 직후 <b>참여 선수 최근 10경기 흐름 그래프</b>가 10초 카운트다운과 함께 표시됩니다.</div>
+    `
+  },
+  {
+    id: 'help-save-edit-replay',
+    category: 'play',
+    badge: '기록·복기',
+    title: '순위 저장/수정/삭제 · 오늘의 복기 · LIVE 한줄 중계록',
+    keywords: '저장 수정 삭제 오늘의 복기 한줄 중계록 순서 확인',
+    targetId: 'inputCard',
+    targetLabel: '오늘의 경기 기록으로 이동',
+    html: `
+      <ul class="help-bullet-list">
+        <li><b>순위 저장</b>: 1위~꼴찌까지 선수를 선택 후 저장하면 구글 시트 클라우드에 실시간 동기화됩니다.</li>
+        <li><b>수정 / 삭제 / 순서 보기</b>: 하단 <b>DAY'S RECORD</b>의 각 게임 항목을 터치하면 오버레이 메뉴(순서·수정·삭제)가 열립니다.</li>
+        <li><b>오늘의 복기 & LIVE 중계록</b>: 당일 경기 요약 배너에서 초구·1위·꼴찌 흐름 복기 팝업과 경기별 한줄 중계록을 확인할 수 있습니다.</li>
+      </ul>
+    `
+  },
+  {
+    id: 'help-dashboard',
+    category: 'dash',
+    badge: '대시보드',
+    title: '대시보드 8대 핵심 지표 & 카드 터치 상세 팝업',
+    keywords: '대시보드 총게임수 럭키가이 MVP 지갑전사 최다초구 최다말구 7게임 레코드 철벽방어',
+    targetId: 'dashboardCard',
+    targetLabel: '대시보드로 이동',
+    html: `
+      <div>대시보드의 <b>모든 지표 카드를 터치</b>하면 산출 기준 및 순위 상세 팝업이 열리며 바로 스크린샷 공유도 가능합니다.</div>
+      <ul class="help-bullet-list">
+        <li><b>최고의 럭키 가이 🍀</b>: 평균 승점·평균 순위 기반 최고 가성비 선수</li>
+        <li><b>월간 MVP 👑 / 지갑 전사 💸</b>: 최고 평균 승점 선수 / 최다 꼴찌 비율 선수</li>
+        <li><b>MOST FIRST BREAKS 🎱 / LAST TURNS 💀</b>: 본인 참여 경기 기준 최다 초구·말구 확률</li>
+        <li><b>최근 7게임 레코드 & 철벽 방어 🛡️</b>: 최근 7G 다승·최고승점 및 뒷순서 견제 1위</li>
+      </ul>
+    `
+  },
+  {
+    id: 'help-timeline-awards',
+    category: 'dash',
+    badge: '타임라인·시상식',
+    title: '실시간 게임 타임라인 & 월간 종합 하이라이트 시상식',
+    keywords: '타임라인 선공승 역전승 치열한승부 월간 종합 하이라이트 시상식',
+    targetId: 'live-timeline-container',
+    targetLabel: '실시간 타임라인으로 이동',
+    html: `
+      <ul class="help-bullet-list">
+        <li><b>실시간 타임라인 (최대 10G)</b>: 초구 1위(🔥 압도적 선공승), 말구 1위(⚡ 짜릿한 역전승), 중간 순번·2인전(⚔️ 치열한 승부)으로 자동 분류합니다.</li>
+        <li><b>🏆 월간 종합 하이라이트</b>: 원하는 월을 선택하고 버튼을 누르면 해당 월의 주요 부문 수상자를 시상식 카드로 모아보며 이미지로 공유할 수 있습니다.</li>
+      </ul>
+    `
+  },
+  {
+    id: 'help-calendar',
+    category: 'dash',
+    badge: '캘린더',
+    title: '달력 기록 날짜 선택 & 빠른 이동',
+    keywords: '달력 캘린더 날짜 기록없음 월이동',
+    targetId: 'calendarGrid',
+    targetLabel: '달력으로 이동',
+    html: `
+      <ul class="help-bullet-list">
+        <li>◀ / ▶ 버튼으로 월을 이동할 수 있으며, 경기가 있었던 날짜는 강조 표시 및 하단 기록 날짜 바로가기 버튼으로 표시됩니다.</li>
+        <li>날짜를 터치하면 해당 일자의 경기 기록을 불러오며, 기록이 없는 날짜는 <b>기록 없음</b> 안내 토스트가 표시됩니다.</li>
+      </ul>
+    `
+  },
+  {
+    id: 'help-cumulative-stats',
+    category: 'score',
+    badge: '누적 전적',
+    title: '멤버별 누적 전적 (3중 필터 & 횟수/% 전환)',
+    keywords: '누적전적 필터 월별 인원별 방식별 승률 퍼센트 횟수 전환',
+    targetId: 'stats-capture-area',
+    targetLabel: '멤버별 누적 전적으로 이동',
+    html: `
+      <ul class="help-bullet-list">
+        <li><b>3중 통합 필터</b>: <b>월별 순위</b> · <b>인원(전체/2~5인)</b> · <b>방식(전체/4구/3구)</b>을 조합하면 대시보드와 하단 모든 분석 카드가 실시간 연동됩니다.</li>
+        <li><b>횟수 ↔ 비율(%) 토글</b>: 표 상단의 <b>1위🥇 · 2위 · 3위 · 4위 · 꼴찌💀</b> 헤더를 터치하면 횟수 표시와 퍼센트(%) 표시가 즉시 전환됩니다.</li>
+        <li><b>정렬 기준</b>: 기본적으로 <b>평균 승점</b>이 높은 순으로 자동 정렬됩니다.</li>
+      </ul>
+    `
+  },
+  {
+    id: 'help-profile-tier-mbti',
+    category: 'score',
+    badge: '상세 프로필',
+    title: '개인 상세 프로필 (티어 5단계 · 컨디션 · 당구 MBTI · 천적)',
+    keywords: '티어 챌린저 플래티넘 골드 실버 브론즈 컨디션 도깨비 MBTI 천적 샌드백 최근10경기',
+    targetId: 'stats-capture-area',
+    targetLabel: '누적 전적(선수 클릭)으로 이동',
+    html: `
+      <div>누적 전적 표에서 <b>선수 이름을 터치</b>하면 최근 10경기 흐름과 상세 프로필 카드가 열립니다.</div>
+      <ul class="help-bullet-list">
+        <li><b>랭킹 티어</b>: 👑챌린저(60+) · 💎플래티넘(50+) · 🥇골드(40+) · 🥈실버(30+) · 🥉브론즈(30미만)</li>
+        <li><b>최근 컨디션</b>: ☀️최상(1위 30%↑) · ⛅보통 · ⚡도깨비(1위·꼴찌 모두 30%↑) · 🌧️비상(꼴찌 30%↑)</li>
+        <li><b>당구 MBTI 성향</b>: 승률 35% & 생존율 80% 기준 4유형(전략적 지배자·폭격형 호랑이·철벽 거북이·성장하는 꿈나무)</li>
+        <li><b>나의 천적 / 나의 샌드백</b>: 1:1 상대 승률 기반 가장 까다로운 상대와 가장 강한 상대 표시</li>
+      </ul>
+    `
+  },
+  {
+    id: 'help-defense',
+    category: 'analysis',
+    badge: '디펜스',
+    title: '🛡️ Defense 순위 (뒷순서 견제력 분석)',
+    keywords: '디펜스 defense 뒷순서 방어 평균순위 견제',
+    targetId: 'defenseCard',
+    targetLabel: 'Defense 순위 카드로 이동',
+    html: `
+      <ul class="help-bullet-list">
+        <li><b>집계 원리</b>: 본인 바로 뒷순서에서 친 선수들의 평균 순위를 집계합니다. 뒷순서 선수의 평균 순위 숫자가 클수록(하위권일수록) <b>철벽 방어력</b>이 높음을 뜻합니다.</li>
+        <li><b>상세 팝업</b>: 디펜스 표에서 선수 행을 터치하면 어떤 선수들에게 특히 강한 견제를 했는지 타 선수별 상세 순위 팝업을 볼 수 있습니다.</li>
+      </ul>
+    `
+  },
+  {
+    id: 'help-lastplace-streak',
+    category: 'analysis',
+    badge: '기록·기네스',
+    title: '📉 마지막 최하위 기록(D-DAY+) & 🔥 연승·연꼴 기네스북',
+    keywords: '마지막 최하위 꼴찌 D-DAY 연승 연속꼴찌 기네스북 현재흐름',
+    targetId: 'lastPlaceCard',
+    targetLabel: '최하위·기네스북 카드로 이동',
+    html: `
+      <ul class="help-bullet-list">
+        <li><b>마지막 최하위 기록</b>: 각 선수가 가장 최근에 꼴찌를 기록한 날짜, 이후 무꼴찌 연속 게임 수, 경과 일수(<b>D-DAY+</b>)를 추적합니다.</li>
+        <li><b>연승 & 연속 꼴찌 기네스북</b>: 역대 최다 연승🥇, 최다 연속 꼴찌💀 기록과 현재 진행 중인 연승/연꼴 흐름을 한눈에 보여줍니다.</li>
+      </ul>
+    `
+  },
+  {
+    id: 'help-strategy-order',
+    category: 'analysis',
+    badge: '상성·순번',
+    title: '🎯 멤버별 상성 분석 & 🎲 순번별 성적 분석',
+    keywords: '상성 특정선수 뒤 순번별 초구 중구 말구 성적 분석',
+    targetId: 'strategyCard',
+    targetLabel: '상성·순번 분석 카드로 이동',
+    html: `
+      <ul class="help-bullet-list">
+        <li><b>멤버별 상성 분석</b>: 분석 선수를 선택하면 <b>특정 선수 바로 뒷순서</b>에서 쳤을 때의 1위율·꼴찌율·평균 순위를 비교해 유리한 앞주자를 찾아줍니다.</li>
+        <li><b>순번별 성적 분석</b>: 초구(1번)~말구(마지막) 각 순번별 승률과 평균 승점을 분석해 본인에게 가장 잘 맞는 타순을 확인합니다.</li>
+      </ul>
+    `
+  },
+  {
+    id: 'help-stamina-rival',
+    category: 'analysis',
+    badge: '체력·라이벌',
+    title: '⏱️ 라운드별 체력/집중력 분석 & ⚔️ 1:1 라이벌 정밀 비교',
+    keywords: '체력 집중력 첫판 중반 막판 장기전 라이벌 1:1 헤드투헤드 매치업',
+    targetId: 'staminaCard',
+    targetLabel: '체력·라이벌 비교 카드로 이동',
+    html: `
+      <ul class="help-bullet-list">
+        <li><b>체력/집중력 분석</b>: 당일 <b>첫판(1G) · 중반 · 막판/장기전(4G+)</b> 성적을 비교해 6가지 체력 유형(강철체력·슬로우 스타터·첫판 제왕 등)을 진단합니다.</li>
+        <li><b>1:1 라이벌 정밀 비교</b>: 선수 A와 선수 B를 선택하면 같은 게임에 동반 참여한 경기만 추출해 상대 전적, 우위 승률, 최근 흐름을 헤드투헤드로 정밀 비교합니다.</li>
+      </ul>
+    `
+  },
+  {
+    id: 'help-monthly-search',
+    category: 'search',
+    badge: '전적 검색',
+    title: '🔍 월별 선수 전적 검색 & 아이폰 원형 링 그래프',
+    keywords: '월별 검색 전체기간 원형링 그래프 승률 평균득점 생존율 참여일수',
+    targetId: 'searchCard',
+    targetLabel: '월별 선수 전적 검색으로 이동',
+    html: `
+      <ul class="help-bullet-list">
+        <li>검색월(또는 <b>전체 기간으로 리셋</b>), 선수명, 게임 방식(전체/4구/3구)을 지정해 상세 전적을 조회합니다.</li>
+        <li>실제 게임 <b>참여 일수</b>, 월간 순위·총/평균 승점·티어·컨디션과 함께 <b>승률 · 평균득점(7점 기준) · 생존율</b> 3종 원형 링 그래프를 제공합니다.</li>
+      </ul>
+    `
+  },
+  {
+    id: 'help-share-screenshot',
+    category: 'search',
+    badge: '공유',
+    title: '📸 모든 카드 & 팝업 원터치 스크린샷 공유',
+    keywords: '스크린샷 캡처 공유 카카오톡 이미지 저장 html2canvas',
+    targetId: 'stats-share-btn',
+    targetLabel: '스크린샷 공유 버튼 확인',
+    html: `
+      <div>누적 전적, 승점 순위, 디펜스, 최하위 기록, 기네스북, 상성·순번·체력·라이벌, 월별 검색 및 대시보드 상세 팝업까지 모두 <b>📸 스크린샷 공유</b>를 지원합니다.</div>
+      <div class="help-tip-box">💡 현재 선택된 테마(모던 미니멀·라운지 골드·네이비 글래스 등)의 배경색과 가독성이 그대로 깔끔하게 캡처됩니다.</div>
+    `
+  },
+  {
+    id: 'help-themes-zoom',
+    category: 'settings',
+    badge: '화면·테마',
+    title: '🎨 11종 테마 모드 · 화면 확대(1.2x) · 맨위로 버튼',
+    keywords: '테마 모던미니멀 라운지골드 네이비글래스 다크 파스텔 확대 줌 맨위로',
+    targetId: 'inputCard',
+    targetLabel: '테마·화면 크기 설정으로 이동',
+    html: `
+      <ul class="help-bullet-list">
+        <li><b>11종 테마</b>: 모던 미니멀(기본), 라운지 골드, 네이비 글래스 프리미엄 3종 + 네이비, 다크, 파스텔 6종을 지원하며 선택한 테마는 자동 저장됩니다.</li>
+        <li><b>화면 크기</b>: 기본(1.0배) / 확대(1.2배) 전환 가능하며 팝업과 플로팅 버튼은 화면 밖으로 넘치지 않게 자동 역보정됩니다.</li>
+        <li><b>▲ 맨위로 & ❓ 도움말</b>: 우측 하단 반투명 플로팅 버튼으로 언제든 최상단 이동 및 도움말 열기가 가능합니다.</li>
+      </ul>
+    `
+  },
+  {
+    id: 'help-backup-sync',
+    category: 'settings',
+    badge: '백업·연동',
+    title: '📥 데이터 백업/복구 · 클라우드 동기화 · 안전 초기화',
+    keywords: '백업 복구 JSON 구글시트 동기화 초기화 앱종료',
+    targetId: 'resetSteps',
+    targetLabel: '데이터 관리 영역으로 이동',
+    html: `
+      <ul class="help-bullet-list">
+        <li><b>클라우드 자동 동기화</b>: 모든 경기 기록은 구글 시트(Apps Script)에 안전하게 저장·동기화됩니다.</li>
+        <li><b>📥 백업 / 📤 복구</b>: 전체 경기 기록을 JSON 파일로 내려받거나 복구할 수 있습니다.</li>
+        <li><b>⚠️ 모든 데이터 초기화</b>: 실수 방지를 위해 다단계 확인 절차를 거쳐야만 실행됩니다.</li>
+      </ul>
+    `
+  }
+];
+
+let currentHelpCategory = 'all';
+let currentHelpKeyword = '';
+let openHelpItemIds = new Set(['help-score-system']);
+
+function escapeHelpHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function getFilteredHelpItems() {
+  const kw = currentHelpKeyword.trim().toLowerCase();
+  return BILLIARD_HELP_SECTIONS.filter((item) => {
+    const catMatch = currentHelpCategory === 'all' || item.category === currentHelpCategory;
+    if (!catMatch) return false;
+    if (!kw) return true;
+    const hay = `${item.title} ${item.badge} ${item.keywords} ${item.html.replace(/<[^>]+>/g, ' ')}`.toLowerCase();
+    return hay.includes(kw);
+  });
+}
+
+function renderHelpTabs() {
+  const wrap = document.getElementById('helpCategoryTabs');
+  if (!wrap) return;
+  wrap.innerHTML = BILLIARD_HELP_CATEGORIES.map((cat) => {
+    const activeCls = currentHelpCategory === cat.key ? 'active' : '';
+    return `<button type="button" class="help-tab-btn ${activeCls}" onclick="selectHelpCategory('${cat.key}')">${cat.label}</button>`;
+  }).join('');
+}
+
+function renderHelpList() {
+  const listEl = document.getElementById('helpBodyList');
+  const countEl = document.getElementById('helpResultCount');
+  if (!listEl) return;
+
+  const items = getFilteredHelpItems();
+  if (countEl) {
+    countEl.textContent = `총 ${items.length}개 항목 · v11.30 기준`;
+  }
+
+  if (items.length === 0) {
+    listEl.innerHTML = `<div class="help-empty-state">🔍 "<b>${escapeHelpHtml(currentHelpKeyword)}</b>"에 해당하는 도움말이 없습니다.<br>다른 키워드(예: 승점, 초구, 디펜스, 3구, 백업)로 검색해 보세요.</div>`;
+    return;
+  }
+
+  if (currentHelpKeyword.trim() && items.length <= 4) {
+    items.forEach((it) => openHelpItemIds.add(it.id));
+  }
+
+  listEl.innerHTML = items.map((item) => {
+    const isOpen = openHelpItemIds.has(item.id);
+    const jumpBtn = item.targetId
+      ? `<button type="button" class="help-jump-btn" onclick="jumpToHelpSection('${item.targetId}')">📍 ${item.targetLabel}</button>`
+      : '';
+    return `
+      <div class="help-accordion-item ${isOpen ? 'open' : ''}" id="acc-${item.id}">
+        <button type="button" class="help-accordion-head" onclick="toggleHelpAccordion('${item.id}')" aria-expanded="${isOpen ? 'true' : 'false'}">
+          <div class="help-accordion-head-left">
+            <span class="help-item-badge">${item.badge}</span>
+            <span class="help-item-title">${item.title}</span>
+          </div>
+          <span class="help-accordion-arrow">▼</span>
+        </button>
+        <div class="help-accordion-body">
+          ${item.html}
+          ${jumpBtn}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openHelpModal(initialCategory = 'all', initialKeyword = '') {
+  if (typeof triggerHaptic === 'function') triggerHaptic(10);
+  currentHelpCategory = initialCategory || 'all';
+  currentHelpKeyword = initialKeyword || '';
+
+  const input = document.getElementById('helpSearchInput');
+  const clearBtn = document.getElementById('helpSearchClearBtn');
+  if (input) input.value = currentHelpKeyword;
+  if (clearBtn) clearBtn.style.display = currentHelpKeyword ? 'flex' : 'none';
+
+  renderHelpTabs();
+  renderHelpList();
+
+  const modal = document.getElementById('help-modal');
+  if (modal) modal.style.display = 'flex';
+}
+
+function closeHelpModal() {
+  const modal = document.getElementById('help-modal');
+  if (modal) modal.style.display = 'none';
+}
+
+function selectHelpCategory(catKey) {
+  if (typeof triggerHaptic === 'function') triggerHaptic(8);
+  currentHelpCategory = catKey;
+  renderHelpTabs();
+  renderHelpList();
+  const listEl = document.getElementById('helpBodyList');
+  if (listEl) listEl.scrollTop = 0;
+}
+
+function filterHelpByKeyword(val) {
+  currentHelpKeyword = val || '';
+  const clearBtn = document.getElementById('helpSearchClearBtn');
+  if (clearBtn) clearBtn.style.display = currentHelpKeyword ? 'flex' : 'none';
+  renderHelpList();
+}
+
+function clearHelpSearch() {
+  const input = document.getElementById('helpSearchInput');
+  if (input) {
+    input.value = '';
+    input.focus();
+  }
+  filterHelpByKeyword('');
+}
+
+function toggleHelpAccordion(itemId) {
+  if (typeof triggerHaptic === 'function') triggerHaptic(6);
+  if (openHelpItemIds.has(itemId)) {
+    openHelpItemIds.delete(itemId);
+  } else {
+    openHelpItemIds.add(itemId);
+  }
+  const el = document.getElementById(`acc-${itemId}`);
+  if (el) {
+    const isOpen = openHelpItemIds.has(itemId);
+    el.classList.toggle('open', isOpen);
+    const btn = el.querySelector('.help-accordion-head');
+    if (btn) btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  }
+}
+
+function jumpToHelpSection(targetId) {
+  if (typeof triggerHaptic === 'function') triggerHaptic(10);
+  closeHelpModal();
+  setTimeout(() => {
+    const target = document.getElementById(targetId);
+    if (!target) return;
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const card = target.closest('.card, .calendar-card, .danger-zone') || target;
+    card.classList.remove('help-jump-highlight');
+    void card.offsetWidth;
+    card.classList.add('help-jump-highlight');
+    setTimeout(() => card.classList.remove('help-jump-highlight'), 1700);
+  }, 140);
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    const modal = document.getElementById('help-modal');
+    if (modal && modal.style.display === 'flex') {
+      closeHelpModal();
+    }
+  }
+});

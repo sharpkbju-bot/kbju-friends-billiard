@@ -109,7 +109,10 @@
 
 <div class="card" id="dashboardCard" style="display: none; margin-top: 20px;">
     <div id="dashboard-capture-area" style="padding: 5px; border-radius: 20px; background: transparent; box-sizing: border-box; overflow: hidden;">
-        <h2 style="font-size:16px; margin:0 0 15px 5px; color:#444; font-weight:800; text-align:left; letter-spacing:-0.5px;">🎛️ 대시보드 <span id="dashMonthLabel" style="font-size:12px; color:var(--rank1);"></span></h2>
+        <div class="dash-header-row">
+            <h2 style="font-size:16px; margin:0; color:#444; font-weight:800; text-align:left; letter-spacing:-0.5px;">🎛️ 대시보드 <span id="dashMonthLabel" style="font-size:12px; color:var(--rank1);"></span></h2>
+            <button type="button" id="dashHelpBtn" class="dash-help-pill" data-html2canvas-ignore="true" onclick="openHelpModal()">❓ 도움말</button>
+        </div>
         
         <div style="display: flex; gap: 10px; margin-bottom: 10px; width: 100%; box-sizing: border-box;">
             <div class="dash-btn" style="flex: 1; min-width: 0; background: linear-gradient(135deg, rgba(52, 152, 219, 0.15), rgba(52, 152, 219, 0.02)); padding: 12px 5px; border-radius: 14px; text-align: center; border: 1.5px solid rgba(52, 152, 219, 0.5); box-sizing: border-box; cursor: pointer;" onclick="showDashInfo('totalGames')">
@@ -591,6 +594,38 @@
   <span class="scroll-top-arrow">▲</span>
   <span class="scroll-top-label">맨위로</span>
 </button>
+
+<!-- [V11.30] 우측 하단 상시 도움말 플로팅 버튼 -->
+<button type="button" id="helpFabBtn" class="help-fab-btn" onclick="openHelpModal()" aria-label="도움말 열기">
+  <span class="help-fab-icon">❓</span>
+  <span class="help-fab-label">도움말</span>
+</button>
+
+<!-- [V11.30] 앱 내장 도움말 모달 -->
+<div id="help-modal" onclick="closeHelpModal()">
+  <div class="help-modal-box" onclick="event.stopPropagation()">
+    <div class="help-modal-header">
+      <div class="help-modal-title-wrap">
+        <h2 class="help-modal-title">📘 당구 세상 사용 가이드</h2>
+        <div class="help-modal-sub">v11.30 전체 기능 안내 · 항목 클릭 시 상세 확인</div>
+      </div>
+      <button type="button" class="help-close-btn" onclick="closeHelpModal()" aria-label="도움말 닫기">✕</button>
+    </div>
+    <div class="help-search-wrap">
+      <div class="help-search-box">
+        <span class="help-search-icon">🔍</span>
+        <input type="text" id="helpSearchInput" placeholder="기능 검색 (예: 승점, 초구, 디펜스, 3구, 백업)" oninput="filterHelpByKeyword(this.value)">
+        <button type="button" id="helpSearchClearBtn" class="help-search-clear" onclick="clearHelpSearch()" aria-label="검색어 지우기">✕</button>
+      </div>
+    </div>
+    <div id="helpCategoryTabs" class="help-tabs-wrap"></div>
+    <div id="helpBodyList" class="help-body-scroll"></div>
+    <div class="help-modal-footer">
+      <span id="helpResultCount" class="help-count-label">v11.30 기준</span>
+      <button type="button" class="help-footer-close" onclick="closeHelpModal()">닫기</button>
+    </div>
+  </div>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/ko.js"></script>
