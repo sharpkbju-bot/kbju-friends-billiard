@@ -3429,10 +3429,11 @@ input[type="text"]#searchDateRange,
 
 .help-modal-title {
   margin: 0;
-  font-size: 16.5px;
+  font-size: 15px;
   font-weight: 900;
   color: var(--v11-heading, var(--text-color));
-  letter-spacing: -0.4px;
+  letter-spacing: -0.5px;
+  word-break: keep-all;
 }
 
 .help-modal-sub {
